@@ -1,0 +1,8 @@
+<GameConfig
+	isFullScreen="false"
+	windowTitle="SimpleMiner"
+	defaultFont="Data/Fonts/SquirrelFixedFont"
+
+	imguiFontPath="Data/Fonts/Consolas-Regular.ttf"
+	imguiFontSize="20.0"
+/>

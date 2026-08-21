@@ -1,0 +1,75 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Framework">
+      <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
+      <Extensions>cpp;c;cc;cxx;c++;cppm;ixx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
+    </Filter>
+    <Filter Include="Data">
+      <UniqueIdentifier>{b296c5f8-b5af-4507-8b8a-308ce94c4155}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Main_Windows.cpp">
+      <Filter>Framework</Filter>
+    </ClCompile>
+    <ClCompile Include="GameCommon.cpp">
+      <Filter>Framework</Filter>
+    </ClCompile>
+    <ClCompile Include="Game.cpp">
+      <Filter>Framework</Filter>
+    </ClCompile>
+    <ClCompile Include="App.cpp">
+      <Filter>Framework</Filter>
+    </ClCompile>
+    <ClCompile Include="PlayerController.cpp">
+      <Filter>Framework</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="GameCommon.hpp">
+      <Filter>Framework</Filter>
+    </ClInclude>
+    <ClInclude Include="EngineBuildPreferences.hpp">
+      <Filter>Framework</Filter>
+    </ClInclude>
+    <ClInclude Include="Game.hpp">
+      <Filter>Framework</Filter>
+    </ClInclude>
+    <ClInclude Include="App.hpp">
+      <Filter>Framework</Filter>
+    </ClInclude>
+    <ClInclude Include="PlayerController.hpp">
+      <Filter>Framework</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <Text Include="..\..\ReadMe.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <Xml Include="..\..\Run\Data\GameConfig.xml" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\Run\Data\Shaders\Default.hlsl">
+      <Filter>Data</Filter>
+    </None>
+    <None Include="..\..\Run\Data\Shaders\BrightPass.hlsl">
+      <Filter>Data</Filter>
+    </None>
+    <None Include="..\..\Run\Data\Shaders\PBRLit.hlsl">
+      <Filter>Data</Filter>
+    </None>
+    <None Include="..\..\Run\Data\Shaders\HorizontalBlurPass.hlsl">
+      <Filter>Data</Filter>
+    </None>
+    <None Include="..\..\Run\Data\Shaders\VerticalBlur.hlsl">
+      <Filter>Data</Filter>
+    </None>
+    <None Include="..\..\Run\Data\Shaders\ToneMapping.hlsl">
+      <Filter>Data</Filter>
+    </None>
+    <None Include="..\..\Run\Data\Shaders\ShadowMap.hlsl">
+      <Filter>Data</Filter>
+    </None>
+  </ItemGroup>
+</Project>
