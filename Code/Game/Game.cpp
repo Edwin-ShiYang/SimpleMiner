@@ -2,6 +2,7 @@
 #include "Game/App.hpp"
 #include "Game/GameCommon.hpp"
 #include "Game/PlayerController.hpp"
+#include "Game/BlockDefinition.hpp"
 
 #include "Engine/Core/Clock.hpp"
 #include "Engine/Core/Engine.hpp"
@@ -11,7 +12,6 @@
 #include "Engine/Math/Vec3.hpp"
 #include "Engine/Renderer/Camera.hpp"
 #include "Engine/Renderer/Renderer.hpp"
-
 #include "Engine/Core/ErrorWarningAssert.hpp"
 #include "Engine/Renderer/DebugRenderSystem.hpp"
 #include "Engine/Renderer/RenderConstants.hpp"
@@ -20,6 +20,7 @@
 //-----------------------------------------------------------------------------------------------
 Game::Game()
 {
+    BlockDefinition::InitializeDefinitions();
     m_lightCBO = g_engine->m_render->CreateConstantBuffer( sizeof( LightConstants ) );
 
     m_screenCamera = new Camera();
@@ -34,6 +35,7 @@ Game::Game()
 //-----------------------------------------------------------------------------------------------
 Game::~Game()
 {
+    BlockDefinition::ClearDefinitions();
     SAFE_RELEASE( m_screenCamera );
     SAFE_RELEASE( m_vertexBuffer );
     SAFE_RELEASE( m_indexBuffer );
@@ -171,11 +173,6 @@ void Game::UpdateAttractMode()
     if ( g_engine->m_input->WasKeyJustPressed( KEYCODE_SPACE ) )
     {
         m_nextGameMode = GAME_MODE_PLAYING;
-    }
-
-    if ( g_engine->m_input->WasKeyJustPressed( KEYCODE_ESC ) )
-    {
-        g_app->SetIsQuitting();
     }
 }
 

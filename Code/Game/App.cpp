@@ -19,11 +19,9 @@ App* g_app = nullptr;
 //-----------------------------------------------------------------------------------------------
 App::App()
 {
-    EngineConfig config;
-    BuildEngineConfig( config );
-
     Clock::CreateSystemClock();
-
+    
+    EngineConfig config = CreateEngineConfig();
     g_engine = new Engine( config );
     g_engine->Startup();
 
@@ -35,7 +33,7 @@ App::App()
     SubscribeEventCallbackFunction( "Quit", App::Event_Quit );
     SubscribeEventCallbackFunction( "TimeScale", App::Event_SetTimeScale );
 
-    PrintKeyBindings();
+    LogKeyBindings();
     g_engine->m_devConsole->PrintRegisteredCommands();
 }
 
@@ -157,6 +155,11 @@ void App::UpdateFromKeyboard()
         m_game->m_clock->SetTimeScale( 1 );
     }
 
+    if ( g_engine->m_input->WasKeyJustPressed( KEYCODE_ESC ) )
+    {
+        g_app->SetIsQuitting();
+    }
+
     if ( g_engine->m_input->WasKeyJustPressed( KEYCODE_F8 ) )
     {
         ResetGame();
@@ -197,33 +200,6 @@ void App::LoadGameConfig( char const* path )
     g_gameConfigBlackboard.PopulateFromXmlElementAttributes( *root );
 }
 
-//-----------------------------------------------------------------------------------------------
-void App::PrintKeyBindings() const
-{
-    g_engine->m_devConsole->AddLine( Rgba8( 166, 227, 161 ), "Key Bindings" );
-    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|Mouse x-axis       |Right stick x-axis               - Yaw" );
-    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|Mouse y-axis       |Right stick y-axis               - Pitch" );
-    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|Q/E                                                  - Left trigger / right trigger - Roll" );
-    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|A/D                |Left stick x-axis                - Move left or right, relative to player orientation" );
-    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|W/S                |Left stick y-axis                - Move forward or back, relative to player orientation" );
-    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|Z/C                |Left shoulder/right shoulder     - Move down or up, relative to the world" );
-    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|H/Start button                                       - Reset position and orientation to zero" );
-    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|Shift/A button                                       - Increase speed by a factor of 10 while held" );
-    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|P                                                    - Toggle Pause" );
-    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|O                                                    - Step Single Frame" );
-    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|Hold T                                               - Slow Motion" );
-    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|F8                                                   - Reset Game" );
-    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|1                                                    - Spawn Line" );
-    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|2(Held)                                              - Spawn Point" );
-    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|3                                                    - Spawn Wireframe Sphere" );
-    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|4                                                    - Spawn Basis" );
-    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|5                                                    - Spawn Billboard Text" );
-    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|6                                                    - Spawn Wireframe Cylinder" );
-    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|7                                                    - Add   Message" );
-    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|~                                                    - Toggle DevConsole" );
-    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|ESC                                                  - Quit Game / Attract Mode" );
-    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|Space                                                - Start Game" );
-}
 
 //-----------------------------------------------------------------------------------------------
 void App::ResetGame()
@@ -243,17 +219,12 @@ bool App::Event_Quit( [[maybe_unused]] EventArgs& args )
 //-----------------------------------------------------------------------------------------------
 bool App::Event_SetTimeScale( EventArgs& args )
 {
-    if ( !g_engine->m_devConsole || !g_engine->m_devConsole->IsOpen() )
-    {
-        return false;
-    }
+    if ( !g_engine->m_devConsole || !g_engine->m_devConsole->IsOpen() )  return false;
 
     float scale = static_cast< float >( args.GetValue( "Scale", -1.f ) );
-
     if ( scale < 0.f )
     {
         g_engine->m_devConsole->AddLine( DevConsole::ERROR_COLOR, "[Error] Set the time scale by typing: TimeScale Scale=0.1" );
-
         return false;
     }
 
@@ -262,18 +233,46 @@ bool App::Event_SetTimeScale( EventArgs& args )
 }
 
 //-----------------------------------------------------------------------------------------------
-void App::BuildEngineConfig( EngineConfig& config )
+EngineConfig App::CreateEngineConfig( )
 {
     LoadGameConfig( "Data/GameConfig.xml" );
-    bool        isFullScreen = g_gameConfigBlackboard.GetValue( "isFullScreen", false );
-    std::string windowTitle  = g_gameConfigBlackboard.GetValue( "windowTitle", "Unknow Title" );
+    EngineConfig engineConfig;
+    
+    //window
+    engineConfig.m_windowConfig.m_windowTitle  = g_gameConfigBlackboard.GetValue( "windowTitle", "Unknow Title" );
+    engineConfig.m_windowConfig.m_isFullScreen = g_gameConfigBlackboard.GetValue( "isFullScreen", false );
 
-    std::string imguiFontPath = g_gameConfigBlackboard.GetValue( "imguiFontPath", "Data/Fonts/Consolas-Regular.ttf" );
-    float       imguiFontSize = g_gameConfigBlackboard.GetValue( "imguiFontSize", 18.0f );
+    //imgui
+    engineConfig.m_dearImGUISystemConfig.m_fontPath = g_gameConfigBlackboard.GetValue( "imguiFontPath", "Data/Fonts/Consolas-Regular.ttf" );
+    engineConfig.m_dearImGUISystemConfig.m_fontSize = g_gameConfigBlackboard.GetValue( "imguiFontSize", 18.0f );
+    
+    return  engineConfig;
+}
 
-    config.m_windowConfig.m_windowTitle  = windowTitle;
-    config.m_windowConfig.m_isFullScreen = isFullScreen;
-
-    config.m_dearImGUISystemConfig.m_fontPath = imguiFontPath;
-    config.m_dearImGUISystemConfig.m_fontSize = imguiFontSize;
+//-----------------------------------------------------------------------------------------------
+void App::LogKeyBindings() const
+{
+    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_GREEN, "Key Bindings" );
+    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|Mouse x-axis   |Right stick x-axis           - Yaw" );
+    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|Mouse y-axis   |Right stick y-axis           - Pitch" );
+    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|Q/E                                          - Left trigger / right trigger - Roll" );
+    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|A/D            |Left stick x-axis            - Move left or right, relative to player orientation" );
+    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|W/S            |Left stick y-axis            - Move forward or back, relative to player orientation" );
+    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|Z/C            |Left shoulder/right shoulder - Move down or up, relative to the world" );
+    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|H/Start button                               - Reset position and orientation to zero" );
+    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|Shift/A button                               - Increase speed by a factor of 10 while held" );
+    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|P                                            - Toggle Pause" );
+    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|O                                            - Step Single Frame" );
+    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|Hold T                                       - Slow Motion" );
+    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|F8                                           - Reset Game" );
+    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|1                                            - Spawn Line" );
+    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|2(Held)                                      - Spawn Point" );
+    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|3                                            - Spawn Wireframe Sphere" );
+    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|4                                            - Spawn Basis" );
+    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|5                                            - Spawn Billboard Text" );
+    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|6                                            - Spawn Wireframe Cylinder" );
+    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|7                                            - Add   Message" );
+    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|~                                            - Toggle DevConsole" );
+    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|ESC                                          - Quit Game / Attract Mode" );
+    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|Space                                        - Start Game" );
 }

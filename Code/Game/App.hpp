@@ -20,30 +20,28 @@ public:
     ~App();
 
     void        RunMainLoop();
-    void        RunFrame();
-    void        ResetGame();
-
     void        Update();
-    void        UpdateFromKeyboard();
-    void        UpdateImGUI();
-
     void        Render() const;
-
-    void        SetIsQuitting();
-    bool        IsQuitting() const;
-
-    void        LoadGameConfig( char const* path );
-    void        PrintKeyBindings() const;
 
     static bool Event_Quit( EventArgs& args );
     static bool Event_SetTimeScale( EventArgs& args );
 
 private:
-    void BuildEngineConfig( EngineConfig& config );
+    void UpdateFromKeyboard();
+    void UpdateImGUI();
+    
+    void RunFrame();
+    void ResetGame();
+    
+    void SetIsQuitting();
+    bool IsQuitting() const;
+    
+    void LogKeyBindings() const;
+    void LoadGameConfig( char const* path );
 
+    EngineConfig CreateEngineConfig();
 public:
-    bool        m_isDebugMode = false;
-    bool        m_isQuitting  = false;
+    bool        m_isQuitting = false;
     Game*       m_game;
     XmlDocument m_gameConfigDoc;
 };

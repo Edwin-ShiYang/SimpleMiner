@@ -25,6 +25,15 @@
     <ClCompile Include="PlayerController.cpp">
       <Filter>Framework</Filter>
     </ClCompile>
+    <ClCompile Include="BlockDefinition.cpp">
+      <Filter>Framework</Filter>
+    </ClCompile>
+    <ClCompile Include="Block.cpp">
+      <Filter>Framework</Filter>
+    </ClCompile>
+    <ClCompile Include="Chunk.cpp">
+      <Filter>Framework</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="GameCommon.hpp">
@@ -42,34 +51,23 @@
     <ClInclude Include="PlayerController.hpp">
       <Filter>Framework</Filter>
     </ClInclude>
+    <ClInclude Include="BlockDefinition.hpp">
+      <Filter>Framework</Filter>
+    </ClInclude>
+    <ClInclude Include="Block.hpp">
+      <Filter>Framework</Filter>
+    </ClInclude>
+    <ClInclude Include="Chunk.hpp">
+      <Filter>Framework</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <Text Include="..\..\ReadMe.txt" />
   </ItemGroup>
   <ItemGroup>
     <Xml Include="..\..\Run\Data\GameConfig.xml" />
-  </ItemGroup>
-  <ItemGroup>
-    <None Include="..\..\Run\Data\Shaders\Default.hlsl">
+    <Xml Include="..\..\Run\Data\Definitions\BlockSpriteSheet_BlockDefinitions.xml">
       <Filter>Data</Filter>
-    </None>
-    <None Include="..\..\Run\Data\Shaders\BrightPass.hlsl">
-      <Filter>Data</Filter>
-    </None>
-    <None Include="..\..\Run\Data\Shaders\PBRLit.hlsl">
-      <Filter>Data</Filter>
-    </None>
-    <None Include="..\..\Run\Data\Shaders\HorizontalBlurPass.hlsl">
-      <Filter>Data</Filter>
-    </None>
-    <None Include="..\..\Run\Data\Shaders\VerticalBlur.hlsl">
-      <Filter>Data</Filter>
-    </None>
-    <None Include="..\..\Run\Data\Shaders\ToneMapping.hlsl">
-      <Filter>Data</Filter>
-    </None>
-    <None Include="..\..\Run\Data\Shaders\ShadowMap.hlsl">
-      <Filter>Data</Filter>
-    </None>
+    </Xml>
   </ItemGroup>
 </Project>
