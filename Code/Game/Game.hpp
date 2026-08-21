@@ -10,21 +10,13 @@
 //-----------------------------------------------------------------------------------------------
 #include <string>
 #include <vector>
-#include <memory>
 
 //-----------------------------------------------------------------------------------------------
 class Camera;
 class Clock;
-class Entity;
+class Chunk;
 class PlayerController;
-class Shader;
-class Texture;
-class Floor;
 struct Vertex;
-struct ID3D11Texture2D;
-struct ID3D11RenderTargetView;
-struct ID3D11ShaderResourceView;
-struct ID3D11SamplerState;
 
 //-----------------------------------------------------------------------------------------------
 enum GameMode
@@ -57,22 +49,21 @@ private:
     void LoadAndRegisterTexture( char const* imageFilePath, std::string const& textureName );
 
 public:
-    PlayerController*                 m_player = nullptr;
+    PlayerController*     m_player          = nullptr;
+    Clock*                m_clock           = nullptr;
+    GameMode              m_nextGameMode    = GAME_MODE_ATTRACT;
+    GameMode              m_currentGameMode = GAME_MODE_ATTRACT;
 
-    Clock*                            m_clock           = nullptr;
-    GameMode                          m_nextGameMode    = GAME_MODE_ATTRACT;
-    GameMode                          m_currentGameMode = GAME_MODE_ATTRACT;
+    VertexBuffer*         m_vertexBuffer = nullptr;
+    IndexBuffer*          m_indexBuffer  = nullptr;
+    std::vector< Vertex > m_verts;
 
-    VertexBuffer*                     m_vertexBuffer = nullptr;
-    IndexBuffer*                      m_indexBuffer  = nullptr;
+    std::vector< Chunk* > m_activeChunks;
 
-    std::vector< Vertex >             m_verts;
-
+private:
     // light
     std::unique_ptr< ConstantBuffer > m_lightCBO;
     Vec3                              m_sunDirection = Vec3( 3.f, 1.0f, -2.0f );
     IntVec4                           m_sunColor     = IntVec4( 255, 255, 255, 255 );
-
-private:
-    Camera* m_screenCamera;
+    Camera*                           m_screenCamera;
 };
