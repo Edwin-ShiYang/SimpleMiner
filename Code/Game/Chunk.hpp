@@ -13,5 +13,9 @@ public:
     Chunk()  = default;
     ~Chunk() = default;
 
+    void Update();
+    void Render() const;
+
+public:
     std::array< Block*, 32768 > m_blocks;
 };
