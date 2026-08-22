@@ -1,7 +1,7 @@
 #pragma once
 
 //-----------------------------------------------------------------------------------------------
-#include "Engine/Math/Vec2.hpp"
+#include "Engine/Math/IntVec2.hpp"
 #include "Engine/Core/XmlUtils.hpp"
 
 //-----------------------------------------------------------------------------------------------
@@ -24,9 +24,9 @@ public:
     bool                                   m_isOpaque  = false;
     bool                                   m_isSolid   = false;
     bool                                   m_isVisible = false;
-    Vec2                                   m_sideSpriteCoords;
-    Vec2                                   m_topSpriteCoords;
-    Vec2                                   m_bottomSpriteCoords;
+    IntVec2                                m_sideSpriteCoords;
+    IntVec2                                m_topSpriteCoords;
+    IntVec2                                m_bottomSpriteCoords;
     int                                    m_indoorLighting = 0;
     static std::vector< BlockDefinition* > s_definitions;
 };

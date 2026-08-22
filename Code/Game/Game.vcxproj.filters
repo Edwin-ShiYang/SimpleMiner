@@ -34,6 +34,9 @@
     <ClCompile Include="Chunk.cpp">
       <Filter>Framework</Filter>
     </ClCompile>
+    <ClCompile Include="World.cpp">
+      <Filter>Framework</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="GameCommon.hpp">
@@ -58,6 +61,9 @@
       <Filter>Framework</Filter>
     </ClInclude>
     <ClInclude Include="Chunk.hpp">
+      <Filter>Framework</Filter>
+    </ClInclude>
+    <ClInclude Include="World.hpp">
       <Filter>Framework</Filter>
     </ClInclude>
   </ItemGroup>

@@ -1,32 +1,36 @@
 #include "Game/App.hpp"
+#include "Game/GameCommon.hpp"
+#include "Game/Game.hpp"
+
 #include "Engine/Core/Clock.hpp"
 #include "Engine/Core/Engine.hpp"
-#include "Engine/Core/Time.hpp"
 #include "Engine/Input/InputSystem.hpp"
-#include "Engine/Math/MathUtils.hpp"
-#include "Engine/Renderer/Camera.hpp"
 #include "Engine/Renderer/DebugRenderSystem.hpp"
-#include "Engine/Renderer/Renderer.hpp"
-#include "Game/Game.hpp"
 
 #include "Engine/Core/ErrorWarningAssert.hpp"
 #include "Engine/Math/AABB2.hpp"
-#include "GameCommon.hpp"
+#include "Engine/Renderer/Texture.hpp"
+#include "Engine/Core/Core.hpp"
 
 //-----------------------------------------------------------------------------------------------
-App* g_app = nullptr;
+App*                  g_app = nullptr;
+RandomNumberGenerator g_rng;
+SpriteSheet*          g_spriteSheet = nullptr;
 
 //-----------------------------------------------------------------------------------------------
 App::App()
 {
     Clock::CreateSystemClock();
-    
+
     EngineConfig config = CreateEngineConfig();
-    g_engine = new Engine( config );
+    g_engine            = new Engine( config );
     g_engine->Startup();
 
     DebugRenderConfig debugRenderConfig;
     DebugRenderSystemStartup( debugRenderConfig );
+
+    Texture* spriteSheetTexture = g_engine->m_render->CreateOrGetTextureFromFile( "Data/Images/SpriteSheet_Classic_Faithful_32x.png" );
+    g_spriteSheet               = new SpriteSheet( *spriteSheetTexture, IntVec2( 8, 8 ) );
 
     m_game = new Game();
 
@@ -40,15 +44,14 @@ App::App()
 //-----------------------------------------------------------------------------------------------
 App::~App()
 {
-    delete m_game;
-    m_game = nullptr;
+    SAFE_RELEASE( m_game );
 
     DebugRenderSystemShutdown();
     Clock::DestroySystemClock();
 
     g_engine->Shutdown();
-    delete g_engine;
-    g_engine = nullptr;
+
+    SAFE_RELEASE( g_engine );
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -80,16 +83,6 @@ void App::RunFrame()
 //-----------------------------------------------------------------------------------------------
 void App::Update()
 {
-    if ( m_game->m_currentGameMode != m_game->m_nextGameMode )
-    {
-        m_game->m_currentGameMode = m_game->m_nextGameMode;
-
-        if ( m_game->m_currentGameMode == GAME_MODE_ATTRACT )
-        {
-            ResetGame();
-        }
-    }
-
     UpdateFromKeyboard();
 
     bool lostFocus = !g_engine->m_window->HasFocus();
@@ -200,7 +193,6 @@ void App::LoadGameConfig( char const* path )
     g_gameConfigBlackboard.PopulateFromXmlElementAttributes( *root );
 }
 
-
 //-----------------------------------------------------------------------------------------------
 void App::ResetGame()
 {
@@ -219,7 +211,7 @@ bool App::Event_Quit( [[maybe_unused]] EventArgs& args )
 //-----------------------------------------------------------------------------------------------
 bool App::Event_SetTimeScale( EventArgs& args )
 {
-    if ( !g_engine->m_devConsole || !g_engine->m_devConsole->IsOpen() )  return false;
+    if ( !g_engine->m_devConsole || !g_engine->m_devConsole->IsOpen() ) return false;
 
     float scale = static_cast< float >( args.GetValue( "Scale", -1.f ) );
     if ( scale < 0.f )
@@ -233,11 +225,11 @@ bool App::Event_SetTimeScale( EventArgs& args )
 }
 
 //-----------------------------------------------------------------------------------------------
-EngineConfig App::CreateEngineConfig( )
+EngineConfig App::CreateEngineConfig()
 {
     LoadGameConfig( "Data/GameConfig.xml" );
     EngineConfig engineConfig;
-    
+
     //window
     engineConfig.m_windowConfig.m_windowTitle  = g_gameConfigBlackboard.GetValue( "windowTitle", "Unknow Title" );
     engineConfig.m_windowConfig.m_isFullScreen = g_gameConfigBlackboard.GetValue( "isFullScreen", false );
@@ -245,8 +237,8 @@ EngineConfig App::CreateEngineConfig( )
     //imgui
     engineConfig.m_dearImGUISystemConfig.m_fontPath = g_gameConfigBlackboard.GetValue( "imguiFontPath", "Data/Fonts/Consolas-Regular.ttf" );
     engineConfig.m_dearImGUISystemConfig.m_fontSize = g_gameConfigBlackboard.GetValue( "imguiFontSize", 18.0f );
-    
-    return  engineConfig;
+
+    return engineConfig;
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -265,13 +257,6 @@ void App::LogKeyBindings() const
     g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|O                                            - Step Single Frame" );
     g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|Hold T                                       - Slow Motion" );
     g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|F8                                           - Reset Game" );
-    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|1                                            - Spawn Line" );
-    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|2(Held)                                      - Spawn Point" );
-    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|3                                            - Spawn Wireframe Sphere" );
-    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|4                                            - Spawn Basis" );
-    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|5                                            - Spawn Billboard Text" );
-    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|6                                            - Spawn Wireframe Cylinder" );
-    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|7                                            - Add   Message" );
     g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|~                                            - Toggle DevConsole" );
     g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|ESC                                          - Quit Game / Attract Mode" );
     g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|Space                                        - Start Game" );
