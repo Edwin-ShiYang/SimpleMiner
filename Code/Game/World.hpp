@@ -5,7 +5,7 @@
 
 //-----------------------------------------------------------------------------------------------
 class Chunk;
-class PlayerController;
+class Player;
 class SpriteSheet;
 
 //-----------------------------------------------------------------------------------------------
@@ -22,6 +22,6 @@ private:
     void                  UpdateCamera();
     void                  DestroyAllChunks();
 
-    PlayerController*     m_player = nullptr;
+    Player*               m_player = nullptr;
     std::vector< Chunk* > m_activeChunks;
 };

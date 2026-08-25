@@ -1,0 +1,12 @@
+<Definitions>
+	<StaticMeshDefinition
+		id="SM_Weapon_DiamondSword"
+		filePath="Data/Mesh/SM_Weapon_DiamondSword"
+		x="left"
+		y="up"
+		z="forward"
+		metallic="0.8"
+		roughness="0.0"
+		ambientOcclusion="1.0"
+		emissiveIntensity="10.0" />
+</Definitions>

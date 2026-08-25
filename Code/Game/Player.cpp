@@ -1,25 +1,32 @@
-#include "Game/PlayerController.hpp"
+#include "Game/Player.hpp"
+#include "Game/StaticMeshDefinition.hpp"
 
 #include "Engine/Renderer/Camera.hpp"
 #include "Engine/Core/Engine.hpp"
 #include "Engine/Core/Clock.hpp"
 #include "Engine/Math/MathUtils.hpp"
+#include "Engine/GameFramework/Actor.hpp"
+#include "Engine/GameFramework/StaticMeshComponent.hpp"
 
 //-----------------------------------------------------------------------------------------------
-PlayerController::PlayerController()
+Player::Player()
 {
     m_worldCamera = new Camera();
     m_worldCamera->SetCameraToRenderTransform( Mat44::MakeCameraToRenderTransform() );
+
+    StaticMeshDefinition const& staticMeshDef = StaticMeshDefinition::GetDefinitionById( "SM_Weapon_DiamondSword" );
+    StaticModel const&          staticModel   = g_engine->m_modelAssets->CreateOrGetStaticModel( staticMeshDef.m_filePath );
+    // AddComponent( new StaticMeshComponent( this, staticModel ) );
 }
 
-PlayerController::~PlayerController()
+Player::~Player()
 {
     delete m_worldCamera;
     m_worldCamera = nullptr;
 }
 
 //-----------------------------------------------------------------------------------------------
-void PlayerController::Update()
+void Player::Update()
 {
     float                 speed        = 4.0f;
     float                 rotateSpeed  = 180.f;
@@ -60,10 +67,18 @@ void PlayerController::Update()
     m_position += m_velocity * deltaSeconds;
 
     UpdatePlayerCamera();
+
+    Actor::Update();
 }
 
 //-----------------------------------------------------------------------------------------------
-void PlayerController::UpdateFromKeyboard( Vec3& direction, float rotateSpeed, float deltaSeconds )
+void Player::Render() const
+{
+    Actor::Render();
+}
+
+//-----------------------------------------------------------------------------------------------
+void Player::UpdateFromKeyboard( Vec3& direction, float rotateSpeed, float deltaSeconds )
 {
     Vec2  cursorDelta      = g_engine->m_input->GetCursorClientDelta();
     float mouseSensitivity = 0.075f;
@@ -111,7 +126,7 @@ void PlayerController::UpdateFromKeyboard( Vec3& direction, float rotateSpeed, f
 }
 
 //-----------------------------------------------------------------------------------------------
-void PlayerController::UpdateFromController( Vec3& direction, float rotateSpeed, float deltaSeconds )
+void Player::UpdateFromController( Vec3& direction, float rotateSpeed, float deltaSeconds )
 {
     XboxController const& controller = g_engine->m_input->GetController( 0 );
 
@@ -138,24 +153,29 @@ void PlayerController::UpdateFromController( Vec3& direction, float rotateSpeed,
 }
 
 //-----------------------------------------------------------------------------------------------
-void PlayerController::UpdatePlayerCamera()
+void Player::UpdatePlayerCamera()
 {
     m_worldCamera->SetPosition( m_position );
     m_worldCamera->SetOrientation( m_orientation );
 }
 
 //-----------------------------------------------------------------------------------------------
-Mat44 PlayerController::GetModelToWorldTransform() const
+Mat44 Player::GetModelToWorldTransform() const
 {
-    Mat44 modelToWorldTransform;
-
     Mat44 rotation = m_orientation.GetAsMatrix_IFwd_JLeft_KUp();
     rotation.Orthonormalize_XFwd_YLeft_ZUp();
 
-    Mat44 scaleMatrix = Mat44::MakeNonUniformScale3D( m_scale );
-
+    Mat44 modelToWorldTransform;
     modelToWorldTransform.AppendTranslation3D( m_position );
     modelToWorldTransform.Append( rotation );
-    modelToWorldTransform.Append( scaleMatrix );
+    modelToWorldTransform.AppendScaleNonUniform3D( m_scale );
+
+    Mat44 localOffsetTransform;
+    localOffsetTransform.AppendTranslation3D( Vec3( 0.25f, -0.2f, 0.f ) );
+    localOffsetTransform.Append( EulerAngles( 0.f, 10.f, 90.f ).GetAsMatrix_IFwd_JLeft_KUp() );
+    localOffsetTransform.AppendScaleNonUniform3D( Vec3( 0.005f, 0.005f, 0.005f ) );
+
+    //modelToWorldTransform.Append( localOffsetTransform );
+
     return modelToWorldTransform;
 }

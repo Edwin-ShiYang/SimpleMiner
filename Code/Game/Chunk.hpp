@@ -46,15 +46,19 @@ public:
 
 private:
     void Generateblocks();
+    void AddVertsForChunk();
+    void CreateBuffers();
 
 public:
     IntVec2 m_chunkCoords;
     AABB3   m_worldBounds;
+    Vec3    m_position;
 
 private:
-    std::array< Block, BLOCKS_PER_CHUNK > m_blocks;
-    std::vector< Vertex >                 m_vertices;
-    std::vector< unsigned int >           m_indices;
-    std::unique_ptr< IndexBuffer >        m_indexBuffer  = nullptr;
-    std::unique_ptr< VertexBuffer >       m_vertexBuffer = nullptr;
+    std::array< int, CHUNK_SIZE_X * CHUNK_SIZE_Y > m_heightMapXY;
+    std::array< Block, BLOCKS_PER_CHUNK >          m_blocks;
+    std::vector< Vertex >                          m_vertices;
+    std::vector< unsigned int >                    m_indices;
+    std::unique_ptr< IndexBuffer >                 m_indexBuffer  = nullptr;
+    std::unique_ptr< VertexBuffer >                m_vertexBuffer = nullptr;
 };

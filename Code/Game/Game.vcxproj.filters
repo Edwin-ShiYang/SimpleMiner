@@ -22,7 +22,7 @@
     <ClCompile Include="App.cpp">
       <Filter>Framework</Filter>
     </ClCompile>
-    <ClCompile Include="PlayerController.cpp">
+    <ClCompile Include="Player.cpp">
       <Filter>Framework</Filter>
     </ClCompile>
     <ClCompile Include="BlockDefinition.cpp">
@@ -35,6 +35,9 @@
       <Filter>Framework</Filter>
     </ClCompile>
     <ClCompile Include="World.cpp">
+      <Filter>Framework</Filter>
+    </ClCompile>
+    <ClCompile Include="StaticMeshDefinition.cpp">
       <Filter>Framework</Filter>
     </ClCompile>
   </ItemGroup>
@@ -51,7 +54,7 @@
     <ClInclude Include="App.hpp">
       <Filter>Framework</Filter>
     </ClInclude>
-    <ClInclude Include="PlayerController.hpp">
+    <ClInclude Include="Player.hpp">
       <Filter>Framework</Filter>
     </ClInclude>
     <ClInclude Include="BlockDefinition.hpp">
@@ -66,6 +69,9 @@
     <ClInclude Include="World.hpp">
       <Filter>Framework</Filter>
     </ClInclude>
+    <ClInclude Include="StaticMeshDefinition.hpp">
+      <Filter>Framework</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <Text Include="..\..\ReadMe.txt" />
@@ -73,6 +79,9 @@
   <ItemGroup>
     <Xml Include="..\..\Run\Data\GameConfig.xml" />
     <Xml Include="..\..\Run\Data\Definitions\BlockSpriteSheet_BlockDefinitions.xml">
+      <Filter>Data</Filter>
+    </Xml>
+    <Xml Include="..\..\Run\Data\Definitions\StaticMeshDefinitions.xml">
       <Filter>Data</Filter>
     </Xml>
   </ItemGroup>

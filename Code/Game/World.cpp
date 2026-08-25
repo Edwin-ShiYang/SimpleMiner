@@ -1,7 +1,8 @@
 #include "Game/World.hpp"
-#include "Game/PlayerController.hpp"
+#include "Game/Player.hpp"
 #include "Game/BlockDefinition.hpp"
 #include "Game/Chunk.hpp"
+#include "Game/StaticMeshDefinition.hpp"
 
 //-----------------------------------------------------------------------------------------------
 #include "Engine/Core/Core.hpp"
@@ -11,11 +12,12 @@
 //-----------------------------------------------------------------------------------------------
 World::World()
 {
+    StaticMeshDefinition::InitializeDefinitions();
     BlockDefinition::InitializeDefinitions();
-    m_player                = new PlayerController();
+    m_player                = new Player();
     m_player->m_position    = Vec3( -50.f, -50.f, 150.f );
     m_player->m_orientation = EulerAngles( 45.f, 45.f, 0.f );
-    DebugAddWorldBasis( 50.f, 1.0f, DebugRenderMode::X_RAY );
+    DebugAddWorldBasis( 5.f, 0.2f, DebugRenderMode::X_RAY );
 
     m_activeChunks.push_back( new Chunk( IntVec2( 0, 0 ) ) );
     m_activeChunks.push_back( new Chunk( IntVec2( 2, 0 ) ) );
@@ -46,6 +48,8 @@ void World::Render() const
     {
         if ( chunk ) chunk->Render();
     }
+
+    m_player->Render();
 
     g_engine->m_render->EndCamera( *m_player->m_worldCamera );
     DebugRenderWorld( *m_player->m_worldCamera );
