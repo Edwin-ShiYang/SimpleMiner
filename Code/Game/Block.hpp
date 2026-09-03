@@ -10,5 +10,5 @@ public:
     Block()  = default;
     ~Block() = default;
 
-    uint8_t m_typeIndex;
+    uint8_t m_typeIndex = 0;
 };

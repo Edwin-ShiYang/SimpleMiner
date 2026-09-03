@@ -26,8 +26,13 @@ public:
     void UpdateScreenCamera();
     void Render() const;
 
+    void UpdateAttractMode();
+    void RenderAttractMode() const;
+
 public:
-    Clock* m_clock = nullptr;
+    Clock*   m_clock           = nullptr;
+    GameMode m_nextGameMode    = GAME_MODE_ATTRACT;
+    GameMode m_currentGameMode = GAME_MODE_ATTRACT;
 
 private:
     Camera* m_screenCamera = nullptr;

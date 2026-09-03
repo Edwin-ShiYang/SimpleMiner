@@ -364,6 +364,7 @@
     <ClCompile Include="App.cpp" />
     <ClCompile Include="Block.cpp" />
     <ClCompile Include="BlockDefinition.cpp" />
+    <ClCompile Include="BlockIterator.cpp" />
     <ClCompile Include="Chunk.cpp" />
     <ClCompile Include="Game.cpp" />
     <ClCompile Include="GameCommon.cpp" />
@@ -376,6 +377,7 @@
     <ClInclude Include="App.hpp" />
     <ClInclude Include="Block.hpp" />
     <ClInclude Include="BlockDefinition.hpp" />
+    <ClInclude Include="BlockIterator.hpp" />
     <ClInclude Include="Chunk.hpp" />
     <ClInclude Include="EngineBuildPreferences.hpp" />
     <ClInclude Include="Game.hpp" />

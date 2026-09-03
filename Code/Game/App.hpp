@@ -28,6 +28,7 @@ public:
 
     static bool Event_Quit( EventArgs& args );
     static bool Event_SetTimeScale( EventArgs& args );
+    void        SetIsQuitting();
 
 private:
     void         UpdateFromKeyboard();
@@ -36,7 +37,6 @@ private:
     void         RunFrame();
     void         ResetGame();
 
-    void         SetIsQuitting();
     bool         IsQuitting() const;
 
     void         LogKeyBindings() const;

@@ -31,8 +31,10 @@ constexpr int          CHUNK_DEACTIVATION_RANGE = CHUNK_ACTIVATION_RANGE + CHUNK
 
 constexpr int          CHUNK_ACTIVATION_RADIUS_X = 1 + ( CHUNK_ACTIVATION_RANGE / CHUNK_SIZE_X );
 constexpr int          CHUNK_ACTIVATION_RADIUS_Y = 1 + ( CHUNK_ACTIVATION_RANGE / CHUNK_SIZE_Y );
-constexpr int          MAX_ACTIVE_CHUNKS         = ( 2 * CHUNK_ACTIVATION_RADIUS_X ) * ( 2 * CHUNK_ACTIVATION_RADIUS_Y );
 
+constexpr int          MAX_ACTIVE_CHUNKS = ( 2 * CHUNK_ACTIVATION_RADIUS_X ) * ( 2 * CHUNK_ACTIVATION_RADIUS_Y );
+
+// unsigned int 0
 constexpr unsigned int GAME_SEED = 0u;
 
 constexpr float        DEFAULT_OCTAVE_PERSISTANCE = 0.5f;

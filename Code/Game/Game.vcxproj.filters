@@ -40,6 +40,9 @@
     <ClCompile Include="StaticMeshDefinition.cpp">
       <Filter>Framework</Filter>
     </ClCompile>
+    <ClCompile Include="BlockIterator.cpp">
+      <Filter>Framework</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="GameCommon.hpp">
@@ -70,6 +73,9 @@
       <Filter>Framework</Filter>
     </ClInclude>
     <ClInclude Include="StaticMeshDefinition.hpp">
+      <Filter>Framework</Filter>
+    </ClInclude>
+    <ClInclude Include="BlockIterator.hpp">
       <Filter>Framework</Filter>
     </ClInclude>
   </ItemGroup>

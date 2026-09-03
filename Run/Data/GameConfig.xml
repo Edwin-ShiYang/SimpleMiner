@@ -1,8 +1,21 @@
 <GameConfig
-	isFullScreen="false"
+	windowFullscreen="true"
 	windowTitle="SimpleMiner"
 	defaultFont="Data/Fonts/SquirrelFixedFont"
 
 	imguiFontPath="Data/Fonts/Consolas-Regular.ttf"
 	imguiFontSize="20.0"
+
+	hdrTexture="Data/Images/industrial_sunset_puresky_4k.hdr"
+
+	brightPass="Data/Shaders/BrightPass"
+	horizontalBlurPass="Data/Shaders/HorizontalBlurPass"
+	toneMappingPass="Data/Shaders/ToneMapping"
+	verticalBlurPass="Data/Shaders/VerticalBlur"
+	shadowMap="Data/Shaders/ShadowMap"
+	skybox="Data/Shaders/Skybox"
+	equirectangularToCubemap="Data/Shaders/EquirectangularToCubemap"
+	irradianceConvolution="Data/Shaders/IrradianceConvolution"
+	prefilterEnvironment="Data/Shaders/PrefilterEnvironment"
+	brdfIntegration="Data/Shaders/BRDFIntegration"
 />

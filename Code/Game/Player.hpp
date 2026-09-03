@@ -8,22 +8,24 @@
 
 //-----------------------------------------------------------------------------------------------
 class Camera;
+class World;
 
 //-----------------------------------------------------------------------------------------------
 class Player : public Actor
 {
 public:
-    Player();
+    Player( World* world );
     ~Player();
 
     void        Update() override;
     void        Render() const override;
-    void        UpdateFromKeyboard( Vec3& direction, float rotateSpeed, float deltaSeconds );
+    void        UpdateFromKeyboard( Vec3& direction );
     void        UpdateFromController( Vec3& direction, float rotateSpeed, float deltaSeconds );
     void        UpdatePlayerCamera();
     Mat44       GetModelToWorldTransform() const override;
 
-    Camera*     m_worldCamera;
     Vec3        m_velocity;
+    Camera*     m_worldCamera;
     EulerAngles m_angularVelocity;
+    World*      m_world = nullptr;
 };

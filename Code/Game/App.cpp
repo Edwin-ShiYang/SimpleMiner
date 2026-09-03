@@ -29,7 +29,7 @@ App::App()
     DebugRenderConfig debugRenderConfig;
     DebugRenderSystemStartup( debugRenderConfig );
 
-    Texture* spriteSheetTexture = g_engine->m_render->CreateOrGetTextureFromFile( "Data/Images/SpriteSheet_Classic_Faithful_32x.png" );
+    Texture* spriteSheetTexture = g_engine->m_render->CreateOrGetTextureFromFile( "Data/Images/SpriteSheet_Classic_Faithful_32x.png", true, false );
     g_spriteSheet               = new SpriteSheet( *spriteSheetTexture, IntVec2( 8, 8 ) );
 
     m_game = new Game();
@@ -83,6 +83,16 @@ void App::RunFrame()
 //-----------------------------------------------------------------------------------------------
 void App::Update()
 {
+    if ( m_game->m_currentGameMode != m_game->m_nextGameMode )
+    {
+        m_game->m_currentGameMode = m_game->m_nextGameMode;
+
+        if ( m_game->m_currentGameMode == GAME_MODE_ATTRACT )
+        {
+            ResetGame();
+        }
+    }
+
     UpdateFromKeyboard();
 
     bool lostFocus = !g_engine->m_window->HasFocus();
@@ -122,6 +132,8 @@ void App::Render() const
 //-----------------------------------------------------------------------------------------------
 void App::UpdateFromKeyboard()
 {
+    XboxController const& controller = g_engine->m_input->GetController( 0 );
+
     if ( g_engine->m_input->WasKeyJustPressed( KEYCODE_TILDE ) )
     {
         g_engine->m_devConsole->ToggleOpen( DevConsoleMode::OPEN_FULL );
@@ -148,12 +160,7 @@ void App::UpdateFromKeyboard()
         m_game->m_clock->SetTimeScale( 1 );
     }
 
-    if ( g_engine->m_input->WasKeyJustPressed( KEYCODE_ESC ) )
-    {
-        g_app->SetIsQuitting();
-    }
-
-    if ( g_engine->m_input->WasKeyJustPressed( KEYCODE_F8 ) )
+    if ( g_engine->m_input->WasKeyJustPressed( KEYCODE_F8 ) || controller.WasButtonJustPressed( XboxButtonID::B ) )
     {
         ResetGame();
     }
@@ -232,11 +239,27 @@ EngineConfig App::CreateEngineConfig()
 
     //window
     engineConfig.m_windowConfig.m_windowTitle  = g_gameConfigBlackboard.GetValue( "windowTitle", "Unknow Title" );
-    engineConfig.m_windowConfig.m_isFullScreen = g_gameConfigBlackboard.GetValue( "isFullScreen", false );
+    engineConfig.m_windowConfig.m_isFullScreen = g_gameConfigBlackboard.GetValue( "windowFullscreen", true );
 
     //imgui
     engineConfig.m_dearImGUISystemConfig.m_fontPath = g_gameConfigBlackboard.GetValue( "imguiFontPath", "Data/Fonts/Consolas-Regular.ttf" );
     engineConfig.m_dearImGUISystemConfig.m_fontSize = g_gameConfigBlackboard.GetValue( "imguiFontSize", 18.0f );
+
+    engineConfig.m_renderConfig.m_enablePBR                = true;
+    engineConfig.m_renderConfig.m_hdrTexture               = g_gameConfigBlackboard.GetValue( "hdrTexture", "" );
+    engineConfig.m_renderConfig.m_pbrLitStatic             = g_gameConfigBlackboard.GetValue( "pbrLitStatic", "Data/Shaders/pbrLitStatic" );
+    engineConfig.m_renderConfig.m_pbrLitSkinned            = g_gameConfigBlackboard.GetValue( "pbrLitSkinned", "Data/Shaders/pbrLitSkinned" );
+    engineConfig.m_renderConfig.m_brightPass               = g_gameConfigBlackboard.GetValue( "brightPass", "Data/Shaders/BrightPass" );
+    engineConfig.m_renderConfig.m_horizontalBlurPass       = g_gameConfigBlackboard.GetValue( "horizontalBlurPass", "Data/Shaders/HorizontalBlurPass" );
+    engineConfig.m_renderConfig.m_verticalBlurPass         = g_gameConfigBlackboard.GetValue( "verticalBlurPass", "Data/Shaders/VerticalBlur" );
+    engineConfig.m_renderConfig.m_toneMappingPass          = g_gameConfigBlackboard.GetValue( "toneMappingPass", "Data/Shaders/ToneMapping" );
+    engineConfig.m_renderConfig.m_shadowMap                = g_gameConfigBlackboard.GetValue( "shadowMap", "Data/Shaders/ShadowMap" );
+    engineConfig.m_renderConfig.m_skybox                   = g_gameConfigBlackboard.GetValue( "skybox", "Data/Shaders/Skybox" );
+    engineConfig.m_renderConfig.m_equirectangularToCubemap = g_gameConfigBlackboard.GetValue( "equirectangularToCubemap", "Data/Shaders/EquirectangularToCubemap" );
+    engineConfig.m_renderConfig.m_irradianceConvolution    = g_gameConfigBlackboard.GetValue( "irradianceConvolution", "Data/Shaders/IrradianceConvolution" );
+    engineConfig.m_renderConfig.m_prefilterEnvironment     = g_gameConfigBlackboard.GetValue( "prefilterEnvironment", "Data/Shaders/PrefilterEnvironment" );
+    engineConfig.m_renderConfig.m_brdfIntegration          = g_gameConfigBlackboard.GetValue( "brdfIntegration", "Data/Shaders/BRDFIntegration" );
+    engineConfig.m_renderConfig.m_shadowMapSkinned         = g_gameConfigBlackboard.GetValue( "shadowMapSkinned", "Data/Shaders/shadowMapSkinned" );
 
     return engineConfig;
 }
@@ -245,19 +268,17 @@ EngineConfig App::CreateEngineConfig()
 void App::LogKeyBindings() const
 {
     g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_GREEN, "Key Bindings" );
-    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|Mouse x-axis   |Right stick x-axis           - Yaw" );
-    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|Mouse y-axis   |Right stick y-axis           - Pitch" );
-    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|Q/E                                          - Left trigger / right trigger - Roll" );
-    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|A/D            |Left stick x-axis            - Move left or right, relative to player orientation" );
-    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|W/S            |Left stick y-axis            - Move forward or back, relative to player orientation" );
-    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|Z/C            |Left shoulder/right shoulder - Move down or up, relative to the world" );
-    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|H/Start button                               - Reset position and orientation to zero" );
-    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|Shift/A button                               - Increase speed by a factor of 10 while held" );
-    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|P                                            - Toggle Pause" );
-    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|O                                            - Step Single Frame" );
-    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|Hold T                                       - Slow Motion" );
-    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|F8                                           - Reset Game" );
-    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|~                                            - Toggle DevConsole" );
-    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|ESC                                          - Quit Game / Attract Mode" );
-    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|Space                                        - Start Game" );
+    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|Mouse x-axis |Right stick x-axis            - Yaw" );
+    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|Mouse y-axis |Right stick y-axis            - Pitch" );
+    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|A/D          |Left stick x-axis             - Move left or right, relative to the camera" );
+    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|W/S          |Left stick y-axis             - Move forward or back, relative to the camera" );
+    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|Q/E          |Left shoulder/ right shoulder - Move up or down, relative to the world" );
+    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|Shift        |Left trigger/ right trigger   - Increase speed while held" );
+    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|F2           |A button                      - Toggle debug draw" );
+    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|F8           |B button                      - Reload" );
+    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|ESC                                         - Quit Game / Attract Mode" );
+    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|P                                           - Toggle Pause" );
+    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|O                                           - Step Single Frame" );
+    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|Hold T                                      - Slow Motion" );
+    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|~                                           - Toggle DevConsole" );
 }
