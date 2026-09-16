@@ -13,6 +13,11 @@ Chunk::Chunk( IntVec2 const& chunkCoords )
 }
 
 //-----------------------------------------------------------------------------------------------
+Chunk::~Chunk()
+{
+}
+
+//-----------------------------------------------------------------------------------------------
 void Chunk::Update()
 {
 }
@@ -38,6 +43,11 @@ void Chunk::Render() const
 //-----------------------------------------------------------------------------------------------
 void Chunk::DebugRender() const
 {
+    if ( !m_debugVertexBuffer || !m_debugIndexBuffer )
+    {
+        return;
+    }
+
     g_engine->m_render->DrawIndexedVertexBuffer( m_debugVertexBuffer.get(), m_debugIndexBuffer.get(), static_cast< unsigned int >( m_debugIndices.size() ) );
 }
 
@@ -128,7 +138,10 @@ void Chunk::CreateBuffers()
     m_indexBuffer                  = g_engine->m_render->CreateIndexBuffer( indexBufferSize, indexBufferStride );
     g_engine->m_render->CopyCPUToGPU( m_indices.data(), static_cast< unsigned int >( m_indices.size() ) * sizeof( unsigned int ), m_indexBuffer.get() );
 
-    /*
+    m_debugVertices.clear();
+    m_debugIndices.clear();
+    AddVertsForChunkBounds();
+
     unsigned int debugVertexBufferStride = sizeof( Vertex );
     unsigned int debugVertexBufferSize   = static_cast< unsigned int >( m_debugVertices.size() ) * debugVertexBufferStride;
     m_debugVertexBuffer                  = g_engine->m_render->CreateVertexBuffer( debugVertexBufferSize, debugVertexBufferStride );
@@ -138,7 +151,6 @@ void Chunk::CreateBuffers()
     unsigned int debugIndexBufferSize   = static_cast< unsigned int >( m_debugIndices.size() ) * debugIndexBufferStride;
     m_debugIndexBuffer                  = g_engine->m_render->CreateIndexBuffer( debugIndexBufferSize, debugIndexBufferStride );
     g_engine->m_render->CopyCPUToGPU( m_debugIndices.data(), static_cast< unsigned int >( m_debugIndices.size() ) * sizeof( unsigned int ), m_debugIndexBuffer.get() );
-    */
 }
 
 //-----------------------------------------------------------------------------------------------

@@ -5,10 +5,20 @@
 #include "Engine/Math/Mat44.hpp"
 #include "Engine/Math/EulerAngles.hpp"
 #include "Engine/GameFramework/Actor.hpp"
+#include "Game/Block.hpp"
+
+//-----------------------------------------------------------------------------------------------
+enum class CameraMode
+{
+    Spectator,
+    SpectatorXY,
+    Count
+};
 
 //-----------------------------------------------------------------------------------------------
 class Camera;
 class World;
+class Chunk;
 
 //-----------------------------------------------------------------------------------------------
 class Player : public Actor
@@ -27,5 +37,7 @@ public:
     Vec3        m_velocity;
     Camera*     m_worldCamera;
     EulerAngles m_angularVelocity;
-    World*      m_world = nullptr;
+    World*      m_world            = nullptr;
+    uint8_t     m_currentTypeIndex = 13;
+    CameraMode  m_cameraMode       = CameraMode::Spectator;
 };

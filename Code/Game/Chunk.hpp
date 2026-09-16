@@ -13,6 +13,7 @@
 #include <vector>
 #include <array>
 #include <memory>
+#include <atomic>
 #include "Engine/Math/IntVec3.hpp"
 
 //-----------------------------------------------------------------------------------------------
@@ -20,11 +21,35 @@ class VertexBuffer;
 class IndexBuffer;
 
 //-----------------------------------------------------------------------------------------------
+enum class ChunkState
+{
+    MISSING,
+    ON_DISK,
+    CONSTRUCTING,
+
+    ACTIVATING_QUEUED_LOAD,
+    ACTIVATING_LOADING,
+    ACTIVATING_LOAD_COMPLETE,
+
+    ACTIVATING_QUEUED_GENERATE,
+    ACTIVATING_GENERATING,
+    ACTIVATING_GENERATE_COMPLETE,
+
+    ACTIVE,
+
+    DEACTICATING_QUEUED_SAVE,
+    DEACTIVATING_SAVING,
+    DEACTIVATING_SAVE_COMPLETE,
+
+    NUM_CHUNK_STATES
+};
+
+//-----------------------------------------------------------------------------------------------
 class Chunk
 {
 public:
     Chunk( IntVec2 const& chunkCoords );
-    ~Chunk() = default;
+    ~Chunk();
 
     void    Update();
     void    Render() const;
@@ -69,11 +94,17 @@ public:
     std::array< int, CHUNK_SIZE_X * CHUNK_SIZE_Y >   m_heightMapXY;
     std::array< int, CHUNK_SIZE_X * CHUNK_SIZE_Y >   m_dirtDepthMapXY;
     std::array< Block, BLOCKS_PER_CHUNK >            m_blocks;
+    std::unique_ptr< VertexBuffer >                  m_vertexBuffer = nullptr;
+    std::unique_ptr< IndexBuffer >                   m_indexBuffer  = nullptr;
+
+    Chunk*                                           m_north = nullptr;
+    Chunk*                                           m_south = nullptr;
+    Chunk*                                           m_east  = nullptr;
+    Chunk*                                           m_west  = nullptr;
+
+    std::atomic< ChunkState >                        m_chunkState = ChunkState::MISSING;
 
 private:
-    std::unique_ptr< VertexBuffer > m_vertexBuffer = nullptr;
-    std::unique_ptr< IndexBuffer >  m_indexBuffer  = nullptr;
-
     std::unique_ptr< VertexBuffer > m_debugVertexBuffer = nullptr;
     std::unique_ptr< IndexBuffer >  m_debugIndexBuffer  = nullptr;
 };

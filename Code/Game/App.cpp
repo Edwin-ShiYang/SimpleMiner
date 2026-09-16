@@ -13,6 +13,9 @@
 #include "Engine/Core/Core.hpp"
 
 //-----------------------------------------------------------------------------------------------
+#include <thread>
+
+//-----------------------------------------------------------------------------------------------
 App*                  g_app = nullptr;
 RandomNumberGenerator g_rng;
 SpriteSheet*          g_spriteSheet = nullptr;
@@ -237,6 +240,10 @@ EngineConfig App::CreateEngineConfig()
     LoadGameConfig( "Data/GameConfig.xml" );
     EngineConfig engineConfig;
 
+    // job system
+    unsigned int numOfThreads                         = std::thread::hardware_concurrency();
+    engineConfig.m_jobSystemConfig.m_numWorkerThreads = numOfThreads > 1 ? numOfThreads - 1 : 1;
+
     //window
     engineConfig.m_windowConfig.m_windowTitle  = g_gameConfigBlackboard.GetValue( "windowTitle", "Unknow Title" );
     engineConfig.m_windowConfig.m_isFullScreen = g_gameConfigBlackboard.GetValue( "windowFullscreen", true );
@@ -274,6 +281,12 @@ void App::LogKeyBindings() const
     g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|W/S          |Left stick y-axis             - Move forward or back, relative to the camera" );
     g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|Q/E          |Left shoulder/ right shoulder - Move up or down, relative to the world" );
     g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|Shift        |Left trigger/ right trigger   - Increase speed while held" );
+    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|C            |Dpad Up                       - Toggle camera mode" );
+    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|LMB          |X button                      - Digs a block" );
+    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|RMB          |Y button                      - Places a block" );
+    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|1            |Dpad left                     - Select glowstone" );
+    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|2            |Dpad down                     - Select cobblestone" );
+    g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|3            |Dpad right                    - Select chiseled brick" );
     g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|F2           |A button                      - Toggle debug draw" );
     g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|F8           |B button                      - Reload" );
     g_engine->m_devConsole->AddLine( Rgba8::CATPPUCCIN_SKY, "|ESC                                         - Quit Game / Attract Mode" );

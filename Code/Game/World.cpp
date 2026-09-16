@@ -10,18 +10,23 @@
 #include <Noise/SmoothNoise.hpp>
 #include <Noise/RawNoise.hpp>
 #include <Engine/Math/MathUtils.hpp>
-#include "StaticMeshDefinition.hpp"
 #include <Engine/Core/ErrorWarningAssert.hpp>
+
+#include <filesystem>
+#include "GenerateChunkJob.hpp"
+#include "LoadChunkJob.hpp"
+#include "SaveChunkJob.hpp"
+
+#include <thread>
 
 //-----------------------------------------------------------------------------------------------
 World::World( Game* game )
     : m_game( game )
 {
-    StaticMeshDefinition::InitializeDefinitions();
     BlockDefinition::InitializeDefinitions();
     m_player                = new Player( this );
-    m_player->m_position    = Vec3( 0.f, 0.f, 150.f );
-    m_player->m_orientation = EulerAngles( 45.f, 45.f, 0.f );
+    m_player->m_position    = Vec3( 0.f, 0.f, 128.f );
+    m_player->m_orientation = EulerAngles( -45.f, 30.f, 0.f );
 
     DebugAddWorldBasis( 1.f, 0.05f, DebugRenderMode::ALWAYS );
 
@@ -47,18 +52,22 @@ World::World( Game* game )
 
 World::~World()
 {
+    DeactivateAllChunks();
     BlockDefinition::ClearDefinitions();
-    DestroyAllChunks();
     SAFE_RELEASE( m_player );
 }
 
 //-----------------------------------------------------------------------------------------------
 void World::Update()
 {
-    Chunk* dirtyChunk = FindDirtyChunk();
-
+    Chunk* dirtyChunk = FindNearestDirtyChunk();
     if ( dirtyChunk )
     {
+        dirtyChunk->m_indices.clear();
+        dirtyChunk->m_vertices.clear();
+        dirtyChunk->m_vertexBuffer.reset();
+        dirtyChunk->m_indexBuffer.reset();
+
         dirtyChunk->AddVertsForChunk();
         dirtyChunk->CreateBuffers();
         dirtyChunk->m_isMeshDirty = false;
@@ -66,29 +75,53 @@ void World::Update()
     else if ( m_activeChunks.size() < MAX_ACTIVE_CHUNKS )
     {
         Chunk* chunk = CreateNearestChunk( Vec2( m_player->m_position.x, m_player->m_position.y ) );
-
         if ( chunk )
         {
-            GenerateBlocksForChunk( chunk );
-            chunk->m_isMeshDirty                   = true;
-            m_activeChunks[ chunk->m_chunkCoords ] = chunk;
+            m_queuedChunks.emplace( chunk->m_chunkCoords, chunk );
+            LoadChunkJob* loadChunkJob = new LoadChunkJob( chunk, this );
+            g_engine->m_jobSystem->AddToPendingList( loadChunkJob );
         }
     }
     else
     {
-        Chunk* farthestChunk = FindFarthestChunk( Vec2( m_player->m_position.x, m_player->m_position.y ) );
-        if ( !farthestChunk )
+        if ( Chunk* farthestChunk = FindFarthestChunk( Vec2( m_player->m_position.x, m_player->m_position.y ) ) )
         {
-            return;
-        }
+            if ( farthestChunk->m_north )
+            {
+                farthestChunk->m_north->m_south = nullptr;
+                farthestChunk->m_north          = nullptr;
+            }
 
-        if ( farthestChunk->m_needsSaving )
-        {
-            SaveToChunkFile( farthestChunk->m_chunkCoords );
-        }
+            if ( farthestChunk->m_south )
+            {
+                farthestChunk->m_south->m_north = nullptr;
+                farthestChunk->m_south          = nullptr;
+            }
 
-        m_activeChunks.erase( farthestChunk->m_chunkCoords );
-        delete farthestChunk;
+            if ( farthestChunk->m_east )
+            {
+                farthestChunk->m_east->m_west = nullptr;
+                farthestChunk->m_east         = nullptr;
+            }
+
+            if ( farthestChunk->m_west )
+            {
+                farthestChunk->m_west->m_east = nullptr;
+                farthestChunk->m_west         = nullptr;
+            }
+
+            m_activeChunks.erase( farthestChunk->m_chunkCoords );
+            if ( farthestChunk->m_needsSaving )
+            {
+                m_queuedChunks.emplace( farthestChunk->m_chunkCoords, farthestChunk );
+                SaveChunkJob* saveChunkJob = new SaveChunkJob( farthestChunk, this );
+                g_engine->m_jobSystem->AddToPendingList( saveChunkJob );
+            }
+            else
+            {
+                delete farthestChunk;
+            }
+        }
     }
 
     for ( auto const& pair : m_activeChunks )
@@ -100,20 +133,65 @@ void World::Update()
 
     m_player->Update();
     UpdateCamera();
+
+    while ( true )
+    {
+        Job* completedJob = g_engine->m_jobSystem->RetrieveCompletedJob();
+        if ( !completedJob )
+        {
+            break;
+        }
+        completedJob->OnFinish();
+        delete completedJob;
+    }
+}
+
+//-----------------------------------------------------------------------------------------------
+void World::ActivateChunk( Chunk* chunk )
+{
+    m_activeChunks[ chunk->m_chunkCoords ] = chunk;
+
+    Chunk* northChunk = GetChunkAtCoords( IntVec2( chunk->m_chunkCoords + IntVec2( 0, 1 ) ) );
+    if ( northChunk )
+    {
+        chunk->m_north      = northChunk;
+        northChunk->m_south = chunk;
+    }
+
+    Chunk* southChunk = GetChunkAtCoords( IntVec2( chunk->m_chunkCoords + IntVec2( 0, -1 ) ) );
+    if ( southChunk )
+    {
+        chunk->m_south      = southChunk;
+        southChunk->m_north = chunk;
+    }
+
+    Chunk* westChunk = GetChunkAtCoords( IntVec2( chunk->m_chunkCoords + IntVec2( -1, 0 ) ) );
+    if ( westChunk )
+    {
+        chunk->m_west     = westChunk;
+        westChunk->m_east = chunk;
+    }
+
+    Chunk* eastChunk = GetChunkAtCoords( IntVec2( chunk->m_chunkCoords + IntVec2( 1, 0 ) ) );
+    if ( eastChunk )
+    {
+        chunk->m_east     = eastChunk;
+        eastChunk->m_west = chunk;
+    }
+    chunk->m_isMeshDirty = true;
 }
 
 //-----------------------------------------------------------------------------------------------
 void World::Render() const
 {
     g_engine->m_render->BeginCamera( *m_player->m_worldCamera );
-
     for ( auto const& pair : m_activeChunks )
     {
         Chunk* chunk = pair.second;
         if ( !chunk ) continue;
 
         chunk->Render();
-        //if ( m_showDebugDraw ) chunk->DebugRender();
+        if ( m_showDebugDraw ) chunk->DebugRender();
     }
 
     m_player->Render();
@@ -284,6 +362,60 @@ void World::GenerateBlocksForChunk( Chunk* chunk )
 }
 
 //-----------------------------------------------------------------------------------------------
+void World::DeactivateAllChunks()
+{
+    while ( !m_queuedChunks.empty() )
+    {
+        Job* completedJob = g_engine->m_jobSystem->RetrieveCompletedJob();
+        if ( completedJob == nullptr )
+        {
+            std::this_thread::yield();
+            continue;
+        }
+
+        completedJob->OnFinish();
+        delete completedJob;
+    }
+
+    while ( !m_activeChunks.empty() )
+    {
+        auto   iterator = m_activeChunks.begin();
+        Chunk* chunk    = iterator->second;
+
+        m_activeChunks.erase( iterator );
+
+        if ( chunk == nullptr )
+        {
+            continue;
+        }
+
+        if ( chunk->m_needsSaving )
+        {
+            m_queuedChunks.emplace( chunk->m_chunkCoords, chunk );
+            SaveChunkJob* saveChunkJob = new SaveChunkJob( chunk, this );
+            g_engine->m_jobSystem->AddToPendingList( saveChunkJob );
+        }
+        else
+        {
+            delete chunk;
+        }
+    }
+
+    while ( !m_queuedChunks.empty() )
+    {
+        Job* completedJob = g_engine->m_jobSystem->RetrieveCompletedJob();
+        if ( completedJob == nullptr )
+        {
+            std::this_thread::yield();
+            continue;
+        }
+
+        completedJob->OnFinish();
+        delete completedJob;
+    }
+}
+
+//-----------------------------------------------------------------------------------------------
 Chunk* World::CreateNearestChunk( Vec2 const& cameraPosition )
 {
     IntVec2 cameraChunkCoords( RoundDownToInt( cameraPosition.x / CHUNK_SIZE_X ), RoundDownToInt( cameraPosition.y / CHUNK_SIZE_Y ) );
@@ -297,7 +429,7 @@ Chunk* World::CreateNearestChunk( Vec2 const& cameraPosition )
         for ( int x = 0; x < 2 * CHUNK_ACTIVATION_RADIUS_X; ++x )
         {
             IntVec2 candidateCoords( startCoords.x + x, startCoords.y + y );
-            if ( IsChunkActive( candidateCoords ) )
+            if ( IsChunkActive( candidateCoords ) || IsChunkQueued( candidateCoords ) )
             {
                 continue;
             }
@@ -358,7 +490,7 @@ Chunk* World::FindFarthestChunk( Vec2 const& cameraPosition )
 }
 
 //-----------------------------------------------------------------------------------------------
-Chunk* World::FindDirtyChunk()
+Chunk* World::FindNearestDirtyChunk()
 {
     Chunk* nearestDirtyChunk = nullptr;
     float  minDistSquared    = FLT_MAX;
@@ -389,11 +521,13 @@ bool World::IsChunkActive( IntVec2 const& coords )
 }
 
 //-----------------------------------------------------------------------------------------------
-void World::SaveToChunkFile( IntVec2 coords ) const
+void World::SaveToChunkFile( Chunk const* chunk ) const
 {
-    auto found = m_activeChunks.find( coords );
-    if ( found == m_activeChunks.end() ) return;
-    Chunk*                 chunk = found->second;
+    if ( !chunk )
+    {
+        return;
+    }
+
     std::vector< uint8_t > buffer;
 
     buffer.push_back( 'G' );
@@ -409,7 +543,7 @@ void World::SaveToChunkFile( IntVec2 coords ) const
     uint8_t length = 0;
     for ( Block const& block : chunk->m_blocks )
     {
-        if ( block.m_typeIndex == type )
+        if ( block.m_typeIndex == type && length < 255 )
         {
             length++;
         }
@@ -421,7 +555,11 @@ void World::SaveToChunkFile( IntVec2 coords ) const
             length = 1;
         }
     }
-    std::string chunkFilePath = Stringf( "Saves/Chunk(%i, %i)", coords.x, coords.y ) + ".chunk";
+    buffer.push_back( type );
+    buffer.push_back( length );
+
+    std::filesystem::create_directories( "Saves" );
+    std::string chunkFilePath = Stringf( "Saves/Chunk(%i,%i)", chunk->m_chunkCoords.x, chunk->m_chunkCoords.y ) + ".chunk";
     FILE*       file          = nullptr;
     errno_t     error         = fopen_s( &file, chunkFilePath.c_str(), "wb" );
     GUARANTEE_OR_DIE( error == 0 && file != nullptr, "Failed to open chunk file" );
@@ -436,19 +574,102 @@ void World::SaveToChunkFile( IntVec2 coords ) const
 }
 
 //-----------------------------------------------------------------------------------------------
+bool World::LoadFromChunkFile( Chunk* chunk )
+{
+    std::string chunkFilePath = Stringf( "Saves/Chunk(%i,%i).chunk", chunk->m_chunkCoords.x, chunk->m_chunkCoords.y );
+
+    FILE*       file  = nullptr;
+    errno_t     error = fopen_s( &file, chunkFilePath.c_str(), "rb" );
+    if ( error != 0 || file == nullptr )
+    {
+        return false;
+    }
+
+    GUARANTEE_OR_DIE( fseek( file, 0, SEEK_END ) == 0, "Failed to seek chunk file" );
+    long fileSize = ftell( file );
+    GUARANTEE_OR_DIE( fileSize >= 8, "Invalid chunk file size" );
+    GUARANTEE_OR_DIE( fseek( file, 0, SEEK_SET ) == 0, "Failed to seek chunk file" );
+
+    std::vector< uint8_t > buffer( static_cast< size_t >( fileSize ) );
+    size_t                 bytesRead = fread( buffer.data(), sizeof( uint8_t ), buffer.size(), file );
+    GUARANTEE_OR_DIE( bytesRead == buffer.size(), "Failed to read complete chunk file" );
+    GUARANTEE_OR_DIE( fclose( file ) == 0, "Failed to close chunk file" );
+
+    GUARANTEE_OR_DIE( buffer[ 0 ] == 'G' && buffer[ 1 ] == 'C' && buffer[ 2 ] == 'H' && buffer[ 3 ] == 'K', "Invalid chunk file identifier" );
+    GUARANTEE_OR_DIE( buffer[ 4 ] == 1, "Invalid chunk file version" );
+    GUARANTEE_OR_DIE( buffer[ 5 ] == CHUNK_BITS_X && buffer[ 6 ] == CHUNK_BITS_Y && buffer[ 7 ] == CHUNK_BITS_Z, "Invalid chunk dimensions" );
+
+    size_t bufferReadIndex = 8;
+    int    blockIndex      = 0;
+
+    while ( blockIndex < BLOCKS_PER_CHUNK )
+    {
+        GUARANTEE_OR_DIE( bufferReadIndex + 1 < buffer.size(), "Chunk RLE data ended early" );
+
+        uint8_t blockType = buffer[ bufferReadIndex ];
+        uint8_t runLength = buffer[ bufferReadIndex + 1 ];
+        bufferReadIndex += 2;
+
+        GUARANTEE_OR_DIE( runLength > 0, "Invalid zero-length RLE run" );
+        GUARANTEE_OR_DIE( blockIndex + runLength <= BLOCKS_PER_CHUNK, "Chunk RLE contains too many blocks" );
+
+        for ( int runIndex = 0; runIndex < runLength; ++runIndex )
+        {
+            chunk->m_blocks[ blockIndex ].m_typeIndex = blockType;
+            ++blockIndex;
+        }
+    }
+
+    GUARANTEE_OR_DIE( bufferReadIndex == buffer.size(), "Chunk file contains extra data" );
+
+    chunk->m_position    = Vec3( static_cast< float >( chunk->m_chunkCoords.x * CHUNK_SIZE_X ), static_cast< float >( chunk->m_chunkCoords.y * CHUNK_SIZE_Y ), 0.f );
+    chunk->m_worldBounds = AABB3( chunk->m_position, chunk->m_position + Vec3( static_cast< float >( CHUNK_SIZE_X ), static_cast< float >( CHUNK_SIZE_Y ), static_cast< float >( CHUNK_SIZE_Z ) ) );
+
+    return true;
+}
+
+//-----------------------------------------------------------------------------------------------
+bool World::IsChunkQueued( IntVec2 const& coords )
+{
+    return m_queuedChunks.find( coords ) != m_queuedChunks.end();
+}
+
+//-----------------------------------------------------------------------------------------------
+bool World::RemoveChunkFromQueued( Chunk* chunk )
+{
+    if ( chunk == nullptr )
+    {
+        return false;
+    }
+
+    auto found = m_queuedChunks.find( chunk->m_chunkCoords );
+    if ( found == m_queuedChunks.end() )
+    {
+        return false;
+    }
+
+    if ( found->second != chunk )
+    {
+        return false;
+    }
+
+    m_queuedChunks.erase( found );
+
+    return true;
+}
+
+//-----------------------------------------------------------------------------------------------
+Chunk* World::GetChunkAtCoords( IntVec2 const& coords ) const
+{
+    auto found = m_activeChunks.find( coords );
+    if ( found == m_activeChunks.end() ) return nullptr;
+    return found->second;
+}
+
+//-----------------------------------------------------------------------------------------------
 void World::UpdateCamera()
 {
     IntVec2 dimensions = g_engine->m_window->GetClientDimensions();
     float   aspect     = static_cast< float >( dimensions.x ) / static_cast< float >( dimensions.y );
     m_player->m_worldCamera->SetPerspectiveView( aspect, 60.f, 0.1f, 512.f );
-}
-
-//-----------------------------------------------------------------------------------------------
-void World::DestroyAllChunks()
-{
-    for ( auto const& pair : m_activeChunks )
-    {
-        delete pair.second;
-    }
-    m_activeChunks.clear();
 }

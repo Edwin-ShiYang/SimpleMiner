@@ -8,6 +8,12 @@
     <Filter Include="Data">
       <UniqueIdentifier>{b296c5f8-b5af-4507-8b8a-308ce94c4155}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Data\Shaders">
+      <UniqueIdentifier>{250f4a22-e5ac-4eb6-9a9c-be5b018a014c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Framework\Jobs">
+      <UniqueIdentifier>{a8f06b38-46df-4035-8624-0b5f27fe8a75}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Main_Windows.cpp">
@@ -42,6 +48,15 @@
     </ClCompile>
     <ClCompile Include="BlockIterator.cpp">
       <Filter>Framework</Filter>
+    </ClCompile>
+    <ClCompile Include="GenerateChunkJob.cpp">
+      <Filter>Framework\Jobs</Filter>
+    </ClCompile>
+    <ClCompile Include="LoadChunkJob.cpp">
+      <Filter>Framework\Jobs</Filter>
+    </ClCompile>
+    <ClCompile Include="SaveChunkJob.cpp">
+      <Filter>Framework\Jobs</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -78,6 +93,15 @@
     <ClInclude Include="BlockIterator.hpp">
       <Filter>Framework</Filter>
     </ClInclude>
+    <ClInclude Include="GenerateChunkJob.hpp">
+      <Filter>Framework\Jobs</Filter>
+    </ClInclude>
+    <ClInclude Include="LoadChunkJob.hpp">
+      <Filter>Framework\Jobs</Filter>
+    </ClInclude>
+    <ClInclude Include="SaveChunkJob.hpp">
+      <Filter>Framework\Jobs</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <Text Include="..\..\ReadMe.txt" />
@@ -90,5 +114,58 @@
     <Xml Include="..\..\Run\Data\Definitions\StaticMeshDefinitions.xml">
       <Filter>Data</Filter>
     </Xml>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\Run\Data\Shaders\BRDFIntegration.hlsl">
+      <Filter>Data\Shaders</Filter>
+    </None>
+    <None Include="..\..\Run\Data\Shaders\BrightPass.hlsl">
+      <Filter>Data\Shaders</Filter>
+    </None>
+    <None Include="..\..\Run\Data\Shaders\Default.hlsl">
+      <Filter>Data\Shaders</Filter>
+    </None>
+    <None Include="..\..\Run\Data\Shaders\EquirectangularToCubemap.hlsl">
+      <Filter>Data\Shaders</Filter>
+    </None>
+    <None Include="..\..\Run\Data\Shaders\HorizontalBlurPass.hlsl">
+      <Filter>Data\Shaders</Filter>
+    </None>
+    <None Include="..\..\Run\Data\Shaders\IrradianceConvolution.hlsl">
+      <Filter>Data\Shaders</Filter>
+    </None>
+    <None Include="..\..\Run\Data\Shaders\PBR.hlsl">
+      <Filter>Data\Shaders</Filter>
+    </None>
+    <None Include="..\..\Run\Data\Shaders\PBRLit.hlsl">
+      <Filter>Data\Shaders</Filter>
+    </None>
+    <None Include="..\..\Run\Data\Shaders\PBRLitSkinned.hlsl">
+      <Filter>Data\Shaders</Filter>
+    </None>
+    <None Include="..\..\Run\Data\Shaders\PBRLitStatic.hlsl">
+      <Filter>Data\Shaders</Filter>
+    </None>
+    <None Include="..\..\Run\Data\Shaders\PrefilterEnvironment.hlsl">
+      <Filter>Data\Shaders</Filter>
+    </None>
+    <None Include="..\..\Run\Data\Shaders\ShadowMap.hlsl">
+      <Filter>Data\Shaders</Filter>
+    </None>
+    <None Include="..\..\Run\Data\Shaders\ShadowMapSkinned.hlsl">
+      <Filter>Data\Shaders</Filter>
+    </None>
+    <None Include="..\..\Run\Data\Shaders\Skybox.hlsl">
+      <Filter>Data\Shaders</Filter>
+    </None>
+    <None Include="..\..\Run\Data\Shaders\ToneMapping.hlsl">
+      <Filter>Data\Shaders</Filter>
+    </None>
+    <None Include="..\..\Run\Data\Shaders\VerticalBlur.hlsl">
+      <Filter>Data\Shaders</Filter>
+    </None>
+    <None Include="..\..\Run\Data\Shaders\VFXAdditive.hlsl">
+      <Filter>Data\Shaders</Filter>
+    </None>
   </ItemGroup>
 </Project>

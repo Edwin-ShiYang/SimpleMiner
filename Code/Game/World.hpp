@@ -40,17 +40,24 @@ public:
     Chunk*                                             CreateNearestChunk( Vec2 const& cameraPosition );
     Chunk*                                             FindFarthestChunk( Vec2 const& cameraPosition );
 
-    Chunk*                                             FindDirtyChunk();
+    Chunk*                                             FindNearestDirtyChunk();
     bool                                               IsChunkActive( IntVec2 const& coords );
-    void                                               SaveToChunkFile( IntVec2 coords ) const;
+    Chunk*                                             GetChunkAtCoords( IntVec2 const& coords ) const;
+
+    void                                               SaveToChunkFile( Chunk const* chunk ) const;
+    bool                                               LoadFromChunkFile( Chunk* chunk );
+    bool                                               IsChunkQueued( IntVec2 const& coords );
+    bool                                               RemoveChunkFromQueued( Chunk* chunk );
+    void                                               ActivateChunk( Chunk* chunk );
 
     std::unordered_map< IntVec2, Chunk*, IntVec2Hash > m_activeChunks;
+    std::unordered_map< IntVec2, Chunk*, IntVec2Hash > m_queuedChunks;
+
     bool                                               m_showDebugDraw = false;
     Player*                                            m_player        = nullptr;
+    Game*                                              m_game          = nullptr;
 
 private:
-    void  UpdateCamera();
-    void  DestroyAllChunks();
-
-    Game* m_game = nullptr;
+    void UpdateCamera();
+    void DeactivateAllChunks();
 };

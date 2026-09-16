@@ -3,12 +3,16 @@
 
 #include "Engine/Renderer/Camera.hpp"
 #include "Engine/Core/Engine.hpp"
-#include "Engine/Core/Clock.hpp"
 #include "Engine/Math/MathUtils.hpp"
 #include "Engine/GameFramework/Actor.hpp"
 #include "Engine/Renderer/DebugRenderSystem.hpp"
-#include "StaticMeshDefinition.hpp"
-#include "Engine/GameFramework/StaticMeshComponent.hpp"
+#include "Engine/Core/Clock.hpp"
+#include "GameCommon.hpp"
+#include <Engine/Math/IntVec3.hpp>
+#include "Block.hpp"
+#include "Chunk.hpp"
+#include "Game.hpp"
+#include "World.hpp"
 
 //-----------------------------------------------------------------------------------------------
 Player::Player( World* world )
@@ -34,7 +38,7 @@ void Player::Update()
     float                 speed        = 4.0f;
     float                 rotateSpeed  = 180.f;
     Vec3                  direction    = Vec3::ZERO;
-    float                 deltaSeconds = static_cast< float >( Clock::GetSystemClock().GetDeltaSeconds() );
+    float                 deltaSeconds = static_cast< float >( m_world->m_game->m_clock->GetDeltaSeconds() );
     XboxController const& controller   = g_engine->m_input->GetController( 0 );
 
     if ( g_engine->m_input->IsKeyDown( KEYCODE_SHIFT ) || controller.IsButtonDown( XboxButtonID::LEFT_TRIGGER ) || controller.IsButtonDown( XboxButtonID::RIGHT_TRIGGER ) )
@@ -53,6 +57,11 @@ void Player::Update()
     if ( direction.GetLengthSquared() > 1.0f )
     {
         direction = direction.GetNormalized();
+    }
+
+    if ( m_cameraMode == CameraMode::SpectatorXY )
+    {
+        direction.z = 0.f;
     }
 
     m_velocity = direction * speed;
@@ -119,8 +128,93 @@ void Player::UpdateFromKeyboard( Vec3& direction )
         direction += Vec3::WORLD_DOWN;
     }
 
-    if ( g_engine->m_input->WasKeyJustPressed( KEYCODE_LEFT_MOUSE ) )
+    if ( g_engine->m_input->WasKeyJustPressed( '1' ) || controller.WasButtonJustPressed( XboxButtonID::LEFT ) )
     {
+        m_currentTypeIndex = 13;
+    }
+
+    if ( g_engine->m_input->WasKeyJustPressed( '2' ) || controller.WasButtonJustPressed( XboxButtonID::DOWN ) )
+    {
+        m_currentTypeIndex = 14;
+    }
+
+    if ( g_engine->m_input->WasKeyJustPressed( '3' ) || controller.WasButtonJustPressed( XboxButtonID::RIGHT ) )
+    {
+        m_currentTypeIndex = 15;
+    }
+
+    if ( g_engine->m_input->WasKeyJustPressed( 'C' ) || controller.WasButtonJustPressed( XboxButtonID::UP ) )
+    {
+        m_cameraMode = static_cast< CameraMode >( ( static_cast< int >( m_cameraMode ) + 1 ) % static_cast< int >( CameraMode::Count ) );
+    }
+
+    if ( g_engine->m_input->WasKeyJustPressed( KEYCODE_LEFT_MOUSE ) || controller.WasButtonJustPressed( XboxButtonID::X ) )
+    {
+        IntVec2 chunkCoords = IntVec2( RoundDownToInt( m_position.x / CHUNK_SIZE_X ), RoundDownToInt( m_position.y / CHUNK_SIZE_Y ) );
+        Chunk*  chunk       = m_world->GetChunkAtCoords( chunkCoords );
+        if ( chunk == nullptr )
+        {
+            return;
+        }
+
+        int startHeight = RoundDownToInt( m_position.z );
+        if ( startHeight > CHUNK_MAX_Z )
+        {
+            startHeight = CHUNK_MAX_Z;
+        }
+
+        for ( int height = startHeight; height >= 0; --height )
+        {
+            IntVec3 localCoords = chunk->GlobalCoordsToLocalCoords( IntVec3( RoundDownToInt( m_position.x ), RoundDownToInt( m_position.y ), height ) );
+            int     blockIndex  = chunk->LocalCoordsToIndex( localCoords );
+            Block&  block       = chunk->m_blocks[ blockIndex ];
+            if ( block.m_typeIndex > 0 )
+            {
+                block.m_typeIndex    = 0;
+                chunk->m_isMeshDirty = true;
+                chunk->m_needsSaving = true;
+                break;
+            }
+        }
+    }
+
+    if ( g_engine->m_input->WasKeyJustPressed( KEYCODE_RIGHT_MOUSE ) || controller.WasButtonJustPressed( XboxButtonID::Y ) )
+    {
+        IntVec2 chunkCoords = IntVec2( RoundDownToInt( m_position.x / CHUNK_SIZE_X ), RoundDownToInt( m_position.y / CHUNK_SIZE_Y ) );
+        Chunk*  chunk       = m_world->GetChunkAtCoords( chunkCoords );
+        if ( chunk == nullptr )
+        {
+            return;
+        }
+
+        int startHeight = RoundDownToInt( m_position.z );
+        if ( startHeight > CHUNK_MAX_Z )
+        {
+            startHeight = CHUNK_MAX_Z;
+        }
+
+        for ( int height = startHeight; height >= 0; --height )
+        {
+            IntVec3 localCoords = chunk->GlobalCoordsToLocalCoords( IntVec3( RoundDownToInt( m_position.x ), RoundDownToInt( m_position.y ), height ) );
+            int     blockIndex  = chunk->LocalCoordsToIndex( localCoords );
+            Block&  block       = chunk->m_blocks[ blockIndex ];
+            if ( block.m_typeIndex > 0 )
+            {
+                if ( height == CHUNK_MAX_Z )
+                {
+                    break;
+                }
+
+                int    newBlockIndex = chunk->LocalCoordsToIndex( RoundDownToInt( m_position.x ), RoundDownToInt( m_position.y ), height + 1 );
+                Block& newBlock      = chunk->m_blocks[ newBlockIndex ];
+
+                newBlock.m_typeIndex = m_currentTypeIndex;
+
+                chunk->m_isMeshDirty = true;
+                chunk->m_needsSaving = true;
+                break;
+            }
+        }
     }
 
     float newYaw   = m_orientation.m_yawDegrees - cursorDelta.x * mouseSensitivity;

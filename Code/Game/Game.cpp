@@ -55,29 +55,63 @@ void Game::Update()
 
         if ( m_world ) m_world->Update();
 
-        AABB2 dimensions = g_engine->m_window->GetClientBounds();
-        float padding    = 5.f;
-        AABB2 bounds     = AABB2( Vec2( padding, padding ), Vec2( dimensions.m_maxs.x - padding, dimensions.m_maxs.y - padding ) );
-        DebugAddScreenText( Stringf( "FPS: %3.0f", m_clock->GetFrameRate() ), bounds, 20.f, Vec2( 1.f, 1.f ), 0.f, Rgba8::CATPPUCCIN_SKY );
-        DebugAddScreenText( Stringf( "Time: %.2f", m_clock->GetTotalSeconds() ), bounds, 20.f, Vec2( 0.9f, 1.f ), 0.f, Rgba8::CATPPUCCIN_SKY );
+        AABB2       dimensions = g_engine->m_window->GetClientBounds();
+        float       padding    = 5.f;
+        AABB2       bounds     = AABB2( Vec2( padding, padding ), Vec2( dimensions.m_maxs.x - padding, dimensions.m_maxs.y - padding ) );
+
+        std::string blockType = "Glowstone";
+        switch ( m_world->m_player->m_currentTypeIndex )
+        {
+            case 13: blockType = "Glowstone"; break;
+            case 14: blockType = "Cobblestone"; break;
+            case 15: blockType = "Chiseledstone"; break;
+        }
+
+        DebugAddScreenText( Stringf( "[LMB] Dig" ), bounds, 15.f, Vec2( 0.0f, 1.f ), 0.f, Rgba8::CATPPUCCIN_SKY );
+        DebugAddScreenText( Stringf( "[RMB] Add %s", blockType.c_str() ), bounds, 15.f, Vec2( 0.07f, 1.f ), 0.f, Rgba8::CATPPUCCIN_SKY );
+        DebugAddScreenText( Stringf( "[1] Glowstone" ), bounds, 15.f, Vec2( 0.3f, 1.f ), 0.f, Rgba8::CATPPUCCIN_SKY );
+        DebugAddScreenText( Stringf( "[2] Cobblestone" ), bounds, 15.f, Vec2( 0.4f, 1.f ), 0.f, Rgba8::CATPPUCCIN_SKY );
+        DebugAddScreenText( Stringf( "[3] Chiseledstone" ), bounds, 15.f, Vec2( 0.51f, 1.f ), 0.f, Rgba8::CATPPUCCIN_SKY );
+
+        std::string cameraMode = "Spectator";
+        switch ( m_world->m_player->m_cameraMode )
+        {
+            case CameraMode::Spectator: cameraMode = "Spectator"; break;
+            case CameraMode::SpectatorXY: cameraMode = "SpectatorXY"; break;
+        }
+
+        DebugAddScreenText( Stringf( "[C] Camera: %s", cameraMode.c_str() ), bounds, 15.f, Vec2( 0.75f, 1.f ), 0.f, Rgba8::CATPPUCCIN_SKY );
+        DebugAddScreenText( Stringf( "Time: %.2f", m_clock->GetTotalSeconds() ), bounds, 15.f, Vec2( 0.92f, 1.f ), 0.f, Rgba8::CATPPUCCIN_SKY );
+        DebugAddScreenText( Stringf( "FPS: %3.0f", m_clock->GetFrameRate() ), bounds, 15.f, Vec2( 1.f, 1.f ), 0.f, Rgba8::CATPPUCCIN_SKY );
 
         if ( m_world && m_world->m_showDebugDraw )
         {
-            DebugAddScreenText( Stringf( "Chunks: %d", m_world->m_activeChunks.size() ), bounds, 20.f, Vec2( 0.f, 1.f ), 0.f, Rgba8::CATPPUCCIN_SKY );
-            DebugAddScreenText( Stringf( "Position: %.2f,%.2f,%.2f", m_world->m_player->m_position.x, m_world->m_player->m_position.y, m_world->m_player->m_position.z ), bounds, 20.f, Vec2( 0.f, 0.98f ), 0.f, Rgba8::CATPPUCCIN_GREEN );
-            DebugAddScreenText( Stringf( "ChunkCoords: %d,%d", RoundDownToInt( m_world->m_player->m_position.x ) / CHUNK_SIZE_X, RoundDownToInt( m_world->m_player->m_position.y ) / CHUNK_SIZE_Y ), bounds, 20.f, Vec2( 0.3f, 0.98f ), 0.f, Rgba8::CATPPUCCIN_GREEN );
+            IntVec3 globalCoords( RoundDownToInt( m_world->m_player->m_position.x ), RoundDownToInt( m_world->m_player->m_position.y ), RoundDownToInt( m_world->m_player->m_position.z ) );
+            IntVec2 chunkCoords( globalCoords.x >> CHUNK_BITS_X, globalCoords.y >> CHUNK_BITS_Y );
+            Chunk*  chunk = m_world->GetChunkAtCoords( chunkCoords );
 
+            DebugAddScreenText( Stringf( "Position: %.2f,%.2f,%.2f", m_world->m_player->m_position.x, m_world->m_player->m_position.y, m_world->m_player->m_position.z ), bounds, 15.f, Vec2( 0.f, 0.98f ), 0.f, Rgba8::CATPPUCCIN_YELLOW );
+            DebugAddScreenText( Stringf( "ChunkCoords: %d,%d", chunkCoords.x, chunkCoords.y ), bounds, 15.f, Vec2( 0.22f, 0.98f ), 0.f, Rgba8::CATPPUCCIN_YELLOW );
+
+            if ( chunk )
+            {
+                IntVec3 localCoords = chunk->GlobalCoordsToLocalCoords( globalCoords );
+                DebugAddScreenText( Stringf( "LocalCoords: %d,%d,%d", localCoords.x, localCoords.y, localCoords.z ), bounds, 15.f, Vec2( 0.36f, 0.98f ), 0.f, Rgba8::CATPPUCCIN_YELLOW );
+            }
+
+            DebugAddScreenText( Stringf( "GlobalCoords: %d,%d,%d", RoundDownToInt( m_world->m_player->m_position.x ), RoundDownToInt( m_world->m_player->m_position.y ), RoundDownToInt( m_world->m_player->m_position.z ) ), bounds, 15.f, Vec2( 0.53f, 0.98f ), 0.f, Rgba8::CATPPUCCIN_YELLOW );
+
+            DebugAddScreenText( Stringf( "Chunks: %zu", m_world->m_activeChunks.size() ), bounds, 15.f, Vec2( 0.66f, 0.98f ), 0.f, Rgba8::CATPPUCCIN_YELLOW );
             int totalVertex = 0;
             int totalIndex  = 0;
             for ( auto const& pair : m_world->m_activeChunks )
             {
-                Chunk* chunk = pair.second;
-                totalVertex += static_cast< int >( chunk->m_vertices.size() );
-                totalIndex += static_cast< int >( chunk->m_indices.size() );
+                totalVertex += static_cast< int >( pair.second->m_vertices.size() );
+                totalIndex += static_cast< int >( pair.second->m_indices.size() );
             }
 
-            DebugAddScreenText( Stringf( "Vertices: %d", totalVertex ), bounds, 20.f, Vec2( 0.2f, 1.f ), 0.f, Rgba8::CATPPUCCIN_SKY );
-            DebugAddScreenText( Stringf( "Indices: %d", totalIndex ), bounds, 20.f, Vec2( 0.45f, 1.f ), 0.f, Rgba8::CATPPUCCIN_SKY );
+            DebugAddScreenText( Stringf( "Vertices: %d", totalVertex ), bounds, 15.f, Vec2( 0.79f, 0.98f ), 0.f, Rgba8::CATPPUCCIN_YELLOW );
+            DebugAddScreenText( Stringf( "Indices: %d", totalIndex ), bounds, 15.f, Vec2( 0.92f, 0.98f ), 0.f, Rgba8::CATPPUCCIN_YELLOW );
         }
     }
     UpdateScreenCamera();
